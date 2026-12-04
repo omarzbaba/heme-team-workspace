@@ -1,0 +1,18 @@
+node_modules/
+dist/
+dist-emulator/
+seed/
+*.log
+.firebase/
+.env
+.env.*
+service-account*.json
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+# keys and credentials of any kind
+*-firebase-adminsdk-*.json
+*.pem
+*.key
+credentials.json
+config.prod.json

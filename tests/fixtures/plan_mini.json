@@ -1,0 +1,14 @@
+{
+  "event": { "title": "Test workshop", "org": "Test hospital", "workingDate": "2027-04-10", "backupDate": "2027-05-01", "hours": "8:30 to 2:30", "cap": 30, "teams": 5, "teamSize": "up to 6", "waitlist": true, "avoid": [{ "date": "2027-04-24", "why": "x" }] },
+  "schedule": [{ "t": "8:30", "min": 30, "name": "Doors open", "detail": "Coffee.", "where": "Room A", "lead": "Dr. Adler" }, { "t": "9:00", "min": 30, "name": "Slot", "kind": "slot" }],
+  "stations": [
+    { "n": 1, "short": "Scope", "name": "The scope", "kind": "Morphology", "lead": "Dr. A", "see": ["Film"], "prep": ["Glass"], "push": "Smears" },
+    { "n": 2, "short": "CBC", "name": "The CBC", "kind": "Numbers", "lead": "Dr. B", "see": ["Printouts"], "prep": ["Sheets"], "push": "Printouts" }
+  ],
+  "cases": [
+    { "n": 1, "dx": "Example diagnosis one", "who": "68-year-old man", "looks": "Looks like example one", "answer": "Example answer one", "intro": "Tired.", "key": 2, "pieces": ["Giant cells.", "Low counts."], "short": ["Six lobes", "Pancytopenia"], "file": ["Glass", "CBC"] },
+    { "n": 2, "dx": "Example diagnosis two", "who": "30-year-old woman", "looks": "Looks like example two", "answer": "Example answer two", "intro": "Fever.", "key": 1, "pieces": ["Rings.", "Low platelets."], "short": ["Rings", "Low platelets"], "file": ["Thick film"] }
+  ],
+  "gates": [{ "id": "g1", "name": "Decide", "offset": -113, "note": "Date and cases", "workingDue": "2026-12-18", "dow": "Fri" }],
+  "objectives": [["Identify", "the normal cells.", "Station 1"]]
+}

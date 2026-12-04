@@ -1,0 +1,269 @@
+rules_version = '2';
+
+// Heme team workspace.
+//
+// How access works
+//   1. A visitor types the team word. The app signs them in anonymously and writes gate/{uid} with the word.
+//      The rule compares it with config/gate (which nobody can read). A pass only counts while it still matches the
+//      current word, so changing the word retires every earlier pass. Passing the gate lets them see the list of names.
+//   2. Picking a name (or adding a new one) first links that name's made-up sign-in address to the account (the access
+//      code is its password), then writes roster/{personId} and members/{uid} in ONE batch. The rules check the address
+//      in the token, so an account can only take the name whose address it owns.
+//   3. A member record opens the workspace, but only while the account still owns the name at its current code version.
+//      A planner's reset raises that version, which locks the old account out at once. Planners are members whose record
+//      says planner: true. Nothing here holds patient information.
+//
+// Keep the lists below (roles, field names) in step with src/lib/constants.js.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- who is asking ----------
+    function authed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    // The made-up sign-in address of a name (the same recipe as src/lib/emailFor.js). A planner's reset raises authVersion,
+    // which changes the address, so an account that signed up under an older version no longer owns the name.
+    function addressFor(id, version) {
+      return id + (version > 0 ? '-v' + string(version) : '') + '@heme-team.example';
+    }
+    function ownsName(id, version) {
+      return authed() && request.auth.token.get('email', '') == addressFor(id, version);
+    }
+
+    function passedGate() {
+      return authed()
+        && exists(/databases/$(database)/documents/gate/$(me()))
+        && get(/databases/$(database)/documents/gate/$(me())).data.word
+           == get(/databases/$(database)/documents/config/gate).data.word;
+    }
+    // Planners can close the door to new names (config/gate, selfAdd) once the list is complete. Missing means closed.
+    function selfAddOpen() {
+      return get(/databases/$(database)/documents/config/gate).data.get('selfAdd', false) == true;
+    }
+    function myRecord() { return get(/databases/$(database)/documents/members/$(me())).data; }
+    function myPersonId() { return myRecord().personId; }
+    // A member has a member record AND an account that still owns that name at its current code version.
+    function isMember() {
+      return authed()
+        && exists(/databases/$(database)/documents/members/$(me()))
+        && ownsName(myPersonId(), get(/databases/$(database)/documents/roster/$(myPersonId())).data.authVersion);
+    }
+    function isPlanner() { return isMember() && myRecord().planner == true; }
+
+    // ---------- small checks ----------
+    function idOk(id) { return id.matches('^[a-z0-9]{6,24}$'); }
+    function nameOk(n) { return n is string && n.size() >= 2 && n.size() <= 80; }
+    function roleOk(r) {
+      return r is string && r in ['Attending physician', 'Fellow', 'Resident', 'Laboratory technologist', 'Education or program staff', 'Other'];
+    }
+    function roleOkOrBlank(r) { return r == '' || roleOk(r); }
+    function strOk(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
+    function listOk(d, k, max) { return !(k in d) || (d[k] is list && d[k].size() <= max); }
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    function rosterKeys() {
+      return ['name', 'role', 'claimed', 'uid', 'authVersion', 'selfAdded', 'planner', 'hidden', 'createdAt'];
+    }
+    function rosterShapeOk(d) {
+      return d.keys().hasOnly(rosterKeys()) && d.keys().hasAll(rosterKeys());
+    }
+
+    // What a planner may do to who owns a name. While it is taken: nothing, except freeing it, which raises the code version by
+    // exactly one and removes the owner's member record in the same step. While it is free: nothing, except raising the code
+    // version to unstick a sign-up that stopped halfway. The code version never goes down.
+    function ownershipChangeOk() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return (before.claimed == true && after.claimed == true && after.uid == before.uid && after.authVersion == before.authVersion)
+        || (before.claimed == false && after.claimed == false && after.uid == null
+            && after.authVersion is int && after.authVersion >= before.authVersion)
+        || (before.claimed == true && after.claimed == false && after.uid == null
+            && after.authVersion == before.authVersion + 1
+            && !existsAfter(/databases/$(database)/documents/members/$(before.uid)));
+    }
+
+    // A content edit: only the listed fields, none removed, revision up by exactly one, signed with the editor's own name and the server time.
+    function isEdit(fields) {
+      return changedOnly(fields.concat(['rev', 'updatedBy', 'updatedAt']))
+        && request.resource.data.keys().hasAll(resource.data.keys())
+        && request.resource.data.rev == resource.data.rev + 1
+        && request.resource.data.updatedBy == myPersonId()
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // ---------- the team word ----------
+    match /config/{docId} {
+      allow read, write: if false;
+    }
+    match /gate/{userId} {
+      // Writing again is allowed so that somebody with an old pass can record the new word after it changes.
+      allow create, update: if authed() && userId == me()
+        && request.resource.data.keys().hasOnly(['word'])
+        && request.resource.data.word is string
+        && request.resource.data.word == get(/databases/$(database)/documents/config/gate).data.word;
+      allow read, delete: if false;
+    }
+
+    // ---------- the list of names ----------
+    match /roster/{personId} {
+      allow read: if passedGate() || isMember();
+
+      allow create:
+        // Adding yourself under a new name, together with your member record.
+        if (passedGate() && selfAddOpen() && idOk(personId) && ownsName(personId, 0)
+            && rosterShapeOk(request.resource.data)
+            && nameOk(request.resource.data.name)
+            && roleOk(request.resource.data.role)
+            && request.resource.data.claimed == true
+            && request.resource.data.uid == me()
+            && request.resource.data.authVersion == 0
+            && request.resource.data.selfAdded == true
+            && request.resource.data.planner == false
+            && request.resource.data.hidden == false
+            && request.resource.data.createdAt == request.time
+            && existsAfter(/databases/$(database)/documents/members/$(me()))
+            && getAfter(/databases/$(database)/documents/members/$(me())).data.personId == personId)
+        // A planner lists a name for somebody else to claim later.
+        || (isPlanner() && idOk(personId)
+            && rosterShapeOk(request.resource.data)
+            && nameOk(request.resource.data.name)
+            && roleOkOrBlank(request.resource.data.role)
+            && request.resource.data.claimed == false
+            && request.resource.data.uid == null
+            && request.resource.data.authVersion == 0
+            && request.resource.data.selfAdded == false
+            && request.resource.data.hidden is bool
+            && request.resource.data.planner is bool
+            && request.resource.data.createdAt is timestamp);
+
+      allow update:
+        // Claiming a listed name, together with your member record.
+        if (passedGate() && resource.data.claimed == false && resource.data.hidden == false
+            && ownsName(personId, resource.data.authVersion)
+            && changedOnly(['claimed', 'uid', 'role'])
+            && request.resource.data.claimed == true
+            && request.resource.data.uid == me()
+            && roleOk(request.resource.data.role)
+            && existsAfter(/databases/$(database)/documents/members/$(me()))
+            && getAfter(/databases/$(database)/documents/members/$(me())).data.personId == personId)
+        // Fixing your own name or role.
+        || (isMember() && myPersonId() == personId
+            && changedOnly(['name', 'role'])
+            && nameOk(request.resource.data.name)
+            && roleOk(request.resource.data.role))
+        // Planners keep the list in order, free a name when a code is reset, and unstick a half-finished sign-up.
+        || (isPlanner()
+            && request.resource.data.keys().hasOnly(rosterKeys())
+            && nameOk(request.resource.data.name)
+            && roleOkOrBlank(request.resource.data.role)
+            && request.resource.data.hidden is bool
+            && request.resource.data.planner is bool
+            && ownershipChangeOk());
+
+      allow delete: if isPlanner();
+    }
+
+    // ---------- member records: private to their owner and the planners ----------
+    match /members/{userId} {
+      allow read: if authed() && (userId == me() || isPlanner());
+
+      allow create: if authed() && userId == me() && passedGate()
+        && request.resource.data.keys().hasOnly(['personId', 'planner', 'createdAt'])
+        && request.resource.data.keys().hasAll(['personId', 'planner', 'createdAt'])
+        && request.resource.data.personId is string
+        && idOk(request.resource.data.personId)
+        && request.resource.data.planner == false
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/roster/$(request.resource.data.personId))
+        && getAfter(/databases/$(database)/documents/roster/$(request.resource.data.personId)).data.uid == me()
+        && getAfter(/databases/$(database)/documents/roster/$(request.resource.data.personId)).data.claimed == true
+        && (!exists(/databases/$(database)/documents/roster/$(request.resource.data.personId))
+            || get(/databases/$(database)/documents/roster/$(request.resource.data.personId)).data.claimed == false);
+
+      allow update:
+        // The first-time answers, and later changes to them.
+        if (userId == me() && isMember()
+            && changedOnly(['interest', 'availability', 'comment', 'onboardedAt', 'tourDone'])
+            && (!('interest' in request.resource.data) || request.resource.data.interest in ['yes', 'maybe', 'no'])
+            && strOk(request.resource.data, 'comment', 500)
+            && (!('tourDone' in request.resource.data) || request.resource.data.tourDone is bool)
+            && (!('onboardedAt' in request.resource.data) || request.resource.data.onboardedAt is timestamp)
+            && (!('availability' in request.resource.data)
+                || (request.resource.data.availability is map
+                    && request.resource.data.availability.keys().hasOnly(['apr10', 'may1'])
+                    && request.resource.data.availability.values().hasOnly(['yes', 'maybe', 'no']))))
+        // A planner promotes or demotes somebody else.
+        || (isPlanner() && userId != me()
+            && changedOnly(['planner'])
+            && request.resource.data.planner is bool);
+
+      // Used when a planner resets a forgotten code. Planners cannot remove their own record.
+      allow delete: if isPlanner() && userId != me();
+    }
+
+    // ---------- the plan pages: dates, schedule, deadlines (planners write) ----------
+    match /plan/{docId} {
+      allow read: if isMember();
+      allow write: if isPlanner();
+    }
+
+    // ---------- the five cases, the stations and the map between them ----------
+    match /cases/{caseId} {
+      allow read: if isMember();
+      allow create, delete: if isPlanner();
+      allow update: if isMember()
+        && isEdit(['dx', 'who', 'looks', 'answer', 'intro', 'keyStation', 'file'])
+        && strOk(request.resource.data, 'dx', 200)
+        && strOk(request.resource.data, 'who', 200)
+        && strOk(request.resource.data, 'looks', 200)
+        && strOk(request.resource.data, 'answer', 500)
+        && strOk(request.resource.data, 'intro', 5000)
+        && (!('keyStation' in request.resource.data)
+            || (request.resource.data.keyStation is int && request.resource.data.keyStation >= 1 && request.resource.data.keyStation <= 9))
+        && listOk(request.resource.data, 'file', 40);
+    }
+    match /stations/{stationId} {
+      allow read: if isMember();
+      allow create, delete: if isPlanner();
+      allow update: if isMember()
+        && isEdit(['short', 'name', 'kind', 'lead', 'see', 'prep', 'push'])
+        && strOk(request.resource.data, 'short', 80)
+        && strOk(request.resource.data, 'name', 200)
+        && strOk(request.resource.data, 'kind', 100)
+        && strOk(request.resource.data, 'lead', 200)
+        && strOk(request.resource.data, 'push', 2000)
+        && listOk(request.resource.data, 'see', 40)
+        && listOk(request.resource.data, 'prep', 40);
+    }
+    match /cells/{cellId} {
+      allow read: if isMember();
+      allow create, delete: if isPlanner();
+      allow update: if isMember()
+        && isEdit(['piece', 'short'])
+        && strOk(request.resource.data, 'piece', 2000)
+        && strOk(request.resource.data, 'short', 200);
+    }
+
+    // ---------- notes: a short thread under each case, station or cell ----------
+    match /notes/{noteId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['authorId', 'ref', 'text', 'createdAt'])
+        && request.resource.data.keys().hasAll(['authorId', 'ref', 'text', 'createdAt'])
+        && request.resource.data.authorId == myPersonId()
+        && request.resource.data.ref is string
+        && request.resource.data.ref.size() >= 1 && request.resource.data.ref.size() <= 40
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 2000
+        && request.resource.data.createdAt == request.time;
+      allow update: if isMember() && resource.data.authorId == myPersonId()
+        && changedOnly(['text', 'editedAt'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 2000
+        && (!('editedAt' in request.resource.data) || request.resource.data.editedAt == request.time);
+      allow delete: if isMember() && (resource.data.authorId == myPersonId() || isPlanner());
+    }
+  }
+}
