@@ -1,0 +1,1 @@
+window.HEME_CONFIG={"firebase":{"apiKey":"AIzaSyA-dwa71zmYDp2dxIPifmpzAb3-d59nmqg","authDomain":"heme-team-ws-661ab2.firebaseapp.com","projectId":"heme-team-ws-661ab2","storageBucket":"heme-team-ws-661ab2.firebasestorage.app","messagingSenderId":"627361638797","appId":"1:627361638797:web:5e48881d8522032e30f5c4"}};

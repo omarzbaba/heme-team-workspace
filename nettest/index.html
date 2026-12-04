@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Network check</title>
+<link rel="stylesheet" href="nettest.css">
+</head>
+<body>
+<main>
+  <p class="eyebrow">Hematopathology workshop</p>
+  <h1>Network check</h1>
+  <p class="lead">Press <b>Start</b> on the computer you want to test. It takes about 20 seconds. Then press <b>Copy results</b>.</p>
+  <p class="fine">This page sends a few test requests to Google's sign-in and database services using fake keys. It sends no names or other personal information and saves nothing.</p>
+
+  <div class="actions">
+    <button id="start" type="button">Start</button>
+    <button id="copy" type="button" class="ghost" disabled>Copy results</button>
+  </div>
+
+  <section id="verdict" class="verdict wait" aria-live="polite">
+    <strong>Not run yet</strong>
+    <span>Press Start.</span>
+  </section>
+
+  <table id="rows" aria-label="Test results">
+    <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="fine" id="meta"></p>
+</main>
+<script src="nettest.js"></script>
+</body>
+</html>
