@@ -2,7 +2,7 @@ import { h } from '../lib/dom.js';
 import { hrefFor } from '../lib/router.js';
 import { buildMap } from '../lib/mapModel.js';
 import { saveWithRev } from '../lib/actions.js';
-import { byNumber, caseBadge, stationBadge, section, bullets, crumb, chip, emptyNote } from './shared.js';
+import { byNumber, caseBadge, stationBadge, section, bullets, crumb, chip, emptyNote, readyChip, srOnly } from './shared.js';
 import { editDialog } from './editDialog.js';
 import { editCellDialog } from './cells.js';
 import { notesSection } from './notes.js';
@@ -10,11 +10,11 @@ import { notesSection } from './notes.js';
 export function casesView(state) {
   const map = buildMap(state.cases, state.stations, state.cells);
   return h('div', { class: 'stack-lg' }, h('h1', {}, 'The five cases'),
-    h('p', { class: 'lead' }, 'Each case is spread across the stations so that no single station gives the answer away. Open a case to edit it.'),
+    h('p', { class: 'lead' }, 'Each case is spread across the stations so that no single station gives the answer away. Open a case to edit it. A case is marked Ready when every station has a piece written for it.'),
     h('div', { class: 'grid' }, [...state.cases].sort(byNumber).map((c) => {
-      const row = map.rows.find((r) => r.case.n === c.n);
+      const ready = readyChip(map.rows.find((r) => r.case.n === c.n), map.columns.length);
       return h('a', { class: 'tile big', href: hrefFor('cases', c.n) }, caseBadge(c.n),
-        h('div', {}, h('strong', {}, c.dx), h('p', { class: 'muted' }, c.who), h('p', { class: 'small' }, c.looks), h('p', { class: 'small' }, `${row?.cells.filter((x) => x.filled).length ?? 0} of ${map.columns.length} pieces ready`)));
+        h('div', { class: 'grow' }, h('strong', {}, c.dx), h('p', { class: 'muted' }, c.who), h('p', { class: 'small' }, c.looks), ready ? h('p', {}, ready) : null));
     })));
 }
 
@@ -50,7 +50,7 @@ export function caseView(state, id) {
   }));
 
   return h('div', { class: 'stack-lg' }, crumb(hrefFor('cases'), 'All cases'),
-    h('div', { class: 'detail-head' }, caseBadge(c.n), h('div', {}, h('p', { class: 'eyebrow' }, `Case ${c.n}`), h('h1', {}, c.dx), h('p', { class: 'muted' }, [c.who, c.looks].filter(Boolean).join(', '))),
+    h('div', { class: 'detail-head' }, caseBadge(c.n), h('div', {}, h('h1', {}, srOnly(`Case ${c.n}: `), c.dx), h('p', { class: 'muted' }, [c.who, c.looks].filter(Boolean).join(', '))),
       h('button', { type: 'button', class: 'btn primary', onClick: edit }, 'Edit case')),
     section('The story', c.intro ? h('p', {}, c.intro) : emptyNote('Not written yet.')),
     section('The answer', c.answer ? h('p', {}, c.answer) : emptyNote('Not written yet.')),

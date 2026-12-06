@@ -56,6 +56,7 @@ describe('cases', () => {
     await a.getByRole('dialog').waitFor({ state: 'detached' });
     await b.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
     await b.getByText(/Dr\. Rivera saved changes to this while you were editing/).waitFor();
+    assert.equal(await b.getByRole('dialog').locator('button[type="submit"]').isVisible(), false, 'a plain Save would only meet the same conflict again, so only "Save mine anyway" is offered');
     assert.equal(await b.getByRole('dialog').getByLabel('The patient').inputValue(), 'Changed by Okafor');
     await b.getByRole('button', { name: 'Save mine anyway' }).click();
     await b.getByRole('dialog').waitFor({ state: 'detached' });
@@ -129,7 +130,7 @@ describe('notes', () => {
     await a.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
     await a.getByRole('heading', { name: 'Edited while someone types' }).waitFor();
     await b.waitForTimeout(700);
-    assert.equal(await b.getByRole('heading', { level: 1 }).innerText(), 'Diagnosis 1', 'no redraw while typing');
+    assert.match(await b.getByRole('heading', { level: 1 }).innerText(), /Diagnosis 1$/, 'no redraw while typing');
     assert.equal(await box.inputValue(), 'half a thought');
     assert.ok(await box.evaluate((el) => el === document.activeElement), 'focus stays in the box');
     await b.getByRole('link', { name: 'Stations' }).click();

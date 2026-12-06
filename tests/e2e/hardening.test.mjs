@@ -364,18 +364,20 @@ describe('windows and pages', () => {
     const { page } = await h.person();
     await joinListed(page, h.url, 'Dr. Rivera');
     await go(page, 'me');
-    await page.getByRole('button', { name: 'Change', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Change my name and role' }).click();
     await page.getByRole('dialog').getByLabel('Your name').waitFor();
     assert.equal(await page.evaluate(() => document.activeElement?.id === document.querySelector('dialog label[for]')?.getAttribute('for')), true);
   });
 
   it('keeps the map where it was scrolled when somebody else saves something', async () => {
-    const a = await h.person({ width: 390, height: 800 });
+    const a = await h.person({ width: 800, height: 800 }); // wide enough for the grid, which a phone replaces with a list
     const b = await h.person();
     await joinListed(a.page, h.url, 'Dr. Rivera');
     await joinListed(b.page, h.url, 'Dr. Okafor');
     await go(a.page, 'map');
     await a.page.locator('.mapwrap').waitFor();
+    // Make the grid wider than the screen so there is something to scroll. A stylesheet built in script is not an inline style, so the page's policy allows it, and it survives the redraw.
+    await a.page.evaluate(() => { const sheet = new CSSStyleSheet(); sheet.replaceSync('.map { min-width: 1400px; }'); document.adoptedStyleSheets = [sheet]; });
     await a.page.evaluate(() => { const wrap = document.querySelector('.mapwrap'); wrap.scrollLeft = 300; wrap.dataset.old = 'yes'; });
     await go(b.page, 'cases/2');
     await b.page.getByLabel('Write a note').fill('Something new');

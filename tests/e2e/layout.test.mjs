@@ -20,12 +20,29 @@ async function audit(page) {
     if (doc.scrollWidth > window.innerWidth + 1) issues.push(`page is wider than the screen (${doc.scrollWidth} > ${window.innerWidth})`);
     const visible = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
     const label = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40);
+    // What a sighted person reads on the control itself: text that is not hidden, and not decoration.
+    const shownText = (root) => {
+      let out = '';
+      const walk = (node) => {
+        if (node.nodeType === 3) { out += node.textContent; return; }
+        if (node.nodeType !== 1 || node.getAttribute('aria-hidden') === 'true') return;
+        const cs = getComputedStyle(node);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        node.childNodes.forEach(walk);
+      };
+      root.childNodes.forEach(walk);
+      return out.replace(/\s+/g, ' ').trim().toLowerCase();
+    };
     for (const el of document.querySelectorAll('input:not([type=hidden]), select, textarea')) {
       if (!el.labels?.length && !el.getAttribute('aria-label')) issues.push(`field without a label: ${el.outerHTML.slice(0, 60)}`);
     }
     for (const el of document.querySelectorAll('button, a[href]')) {
       if (!visible(el)) continue;
       if (!label(el)) issues.push(`control without a name: ${el.outerHTML.slice(0, 60)}`);
+      // A spoken name has to contain the words on the control, or voice control ("click Manage") cannot find it.
+      const named = (el.getAttribute('aria-label') || '').toLowerCase();
+      const shown = shownText(el);
+      if (named && shown && !named.includes(shown)) issues.push(`name "${named.slice(0, 40)}" does not contain the visible text "${shown.slice(0, 30)}"`);
       const r = el.getBoundingClientRect();
       const inText = el.tagName === 'A' && el.closest('p, li') && !el.classList.contains('tile') && !el.classList.contains('btn') && !el.closest('.tabs');
       if (!inText && r.height < MIN && !el.closest('.mapwrap')) issues.push(`small target (${Math.round(r.height)}px): ${label(el)}`);

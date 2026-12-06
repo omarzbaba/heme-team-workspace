@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { emailFor, EMAIL_DOMAIN } from '../../src/lib/emailFor.js';
 import { normalizeCode, checkCode, checkName, findSimilarName, newPersonId, sortRoster, nameMatches, stripInvisible, cleanText, CODE_MIN, CODE_EXAMPLE } from '../../src/lib/validate.js';
-import { buildMap } from '../../src/lib/mapModel.js';
+import { buildMap, readiness } from '../../src/lib/mapModel.js';
 import { formatLongDate, formatShortDate, addDays, daysBetween, dueStatus, dueDateFor } from '../../src/lib/dates.js';
 import { derivePhase } from '../../src/lib/phase.js';
 import { parseRoute, hrefFor } from '../../src/lib/router.js';
@@ -176,6 +176,19 @@ describe('the map', () => {
     const s = Object.freeze(stations.map(Object.freeze));
     const k = Object.freeze(cells.map(Object.freeze));
     assert.doesNotThrow(() => buildMap(c, s, k));
+  });
+});
+
+describe('how complete a case is', () => {
+  it('says Ready when every station has a piece written', () => {
+    assert.deepEqual(readiness(5, 5), { text: 'Ready', kind: 'good' });
+  });
+  it('says how many are written while some are missing', () => {
+    assert.deepEqual(readiness(3, 5), { text: '3 of 5 written', kind: 'warn' });
+    assert.deepEqual(readiness(0, 5), { text: '0 of 5 written', kind: 'warn' });
+  });
+  it('says nothing when there are no stations to count', () => {
+    assert.equal(readiness(0, 0), null);
   });
 });
 

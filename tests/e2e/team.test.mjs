@@ -178,7 +178,7 @@ describe('my page', () => {
     await page.getByText('Interested: No').waitFor();
     await page.getByText('Note: Travelling').waitFor();
 
-    await page.locator('.block', { hasText: 'My name and role' }).getByRole('button', { name: 'Change' }).click();
+    await page.getByRole('button', { name: 'Change my name and role' }).click();
     dialog = page.getByRole('dialog');
     await dialog.getByLabel('Your name').fill('Dr. Elena Rivera');
     await dialog.getByLabel('Your role').selectOption('Attending physician');

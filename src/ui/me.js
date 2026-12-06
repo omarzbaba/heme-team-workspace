@@ -75,6 +75,10 @@ function openCodeDialog(ownName) {
   });
 }
 
+/** One line of My page: what it is, what it says now, and the button that changes it. */
+const setting = (title, body, action) => h('li', { class: 'setting' }, h('div', { class: 'grow' }, h('h2', {}, title), body), action);
+const changeButton = (label, onClick) => h('button', { type: 'button', class: 'btn small', onClick }, label);
+
 export function meView(state) {
   const me = myEntry(state);
   const m = state.member;
@@ -86,11 +90,12 @@ export function meView(state) {
       m.comment ? h('li', {}, `Note: ${m.comment}`) : null)
     : h('p', { class: 'muted' }, 'You have not answered yet.');
   return h('div', { class: 'stack-lg' }, h('h1', {}, 'My page'),
-    section('My name and role', h('p', {}, h('strong', {}, me?.name ?? ''), me?.role ? ` · ${me.role}` : ''), h('button', { type: 'button', class: 'btn small', onClick: () => openEntryDialog(getState()) }, 'Change')),
-    section('My answers', answers, h('button', { type: 'button', class: 'btn small', onClick: () => openAnswersDialog(getState()) }, 'Change my answers')),
-    section('My access code', h('p', { class: 'muted' }, 'Choose a new one any time. If you forget it, ask a planner to reset it.'), h('button', { type: 'button', class: 'btn small', onClick: () => openCodeDialog(me?.name ?? '') }, 'Change my access code')),
-    section('Walkthrough', h('button', { type: 'button', class: 'btn small', onClick: () => openTour({ markDone: false }) }, 'Show the walkthrough again')),
-    section('Sign out',
-      h('button', { type: 'button', class: 'btn primary', onClick: () => signOutNow().catch(console.error) }, 'Sign out'),
+    section('', h('ul', { class: 'settings', role: 'list' },
+      setting('My name and role', h('p', {}, h('strong', {}, me?.name ?? ''), me?.role ? ` · ${me.role}` : ''), changeButton('Change my name and role', () => openEntryDialog(getState()))),
+      setting('My answers', answers, changeButton('Change my answers', () => openAnswersDialog(getState()))),
+      setting('My access code', h('p', { class: 'muted' }, 'Choose a new one any time. If you forget it, ask a planner to reset it.'), changeButton('Change my access code', () => openCodeDialog(me?.name ?? ''))),
+      setting('Walkthrough', h('p', { class: 'muted' }, 'A short look around the workspace.'), changeButton('Show the walkthrough again', () => openTour({ markDone: false }))))),
+    h('div', { class: 'signout stack' },
+      h('button', { type: 'button', class: 'btn', onClick: () => signOutNow().catch(console.error) }, 'Sign out'),
       h('p', { class: 'muted small' }, 'Signing out also forgets the team word on this computer, so the next person has to type it.')));
 }

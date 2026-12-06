@@ -5,7 +5,7 @@ import { openDialog } from './dialog.js';
 import { markTourDone } from '../lib/actions.js';
 
 const STEPS = [
-  { route: '#/', title: 'Home is the starting point', text: 'It shows the five cases, the five stations and the map between them, with a count of what is still empty. Our main job right now is settling those three things.' },
+  { route: '#/', title: 'Home is the starting point', text: 'It shows the five cases, the five stations and the map between them, with a count of what is still empty. Our main job right now is settling those three things. The buttons along the bottom of the screen (along the top on a computer) take you to each part.' },
   { route: '#/cases', title: 'Cases', text: 'Open a case to see the story, the answer and the piece it shows at each station. Tap Edit to change anything. Notes at the bottom are for the team to talk it through.' },
   { route: '#/stations', title: 'Stations', text: 'Each station lists what students see and do, what to prepare and who leads it. It also shows the piece of every case that is revealed there.' },
   { route: '#/map', title: 'The map', text: 'The grid has a case on every row and a station in every column. A star marks the piece that comes closest to giving the answer away. Tap any square to edit it.' },

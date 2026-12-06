@@ -1,6 +1,6 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { startHarness, seed, WORD, CODE, passGate, typeWord, pickName, setUpCode, answerFirstRun, finishTour, joinListed, listDocs, eventually } from './helpers.mjs';
+import { startHarness, seed, ROSTER, WORD, CODE, passGate, typeWord, pickName, setUpCode, answerFirstRun, finishTour, joinListed, listDocs, eventually } from './helpers.mjs';
 
 let h;
 before(async () => { h = await startHarness(); });
@@ -18,9 +18,32 @@ describe('the team word', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByRole('heading', { name: 'Who are you?' }).waitFor();
     assert.equal(await page.locator('.namebtn').count(), 3);
+    assert.equal(await page.getByLabel('Find your name').count(), 0, 'a short list needs no search box');
+    assert.deepEqual(page.problems.filter((p) => p.startsWith('pageerror')), []);
+  });
+
+  it('adds a search box once the list is long, and narrows the names as someone types', async () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({ id: `per${String(i).padStart(5, '0')}`, name: `Dr. Person${i}` }));
+    await seed({ roster: [...ROSTER, ...many] });
+    const { page } = await h.person();
+    await passGate(page, h.url);
+    assert.equal(await page.locator('.namebtn').count(), 13);
     await page.getByLabel('Find your name').fill('riv');
     assert.equal(await page.locator('.namebtn').count(), 1);
-    assert.deepEqual(page.problems.filter((p) => p.startsWith('pageerror')), []);
+    await page.getByLabel('Find your name').fill('person');
+    assert.equal(await page.locator('.namebtn').count(), 10);
+  });
+
+  it('shows the search box from the ninth name on, and not before', async () => {
+    const names = (count) => Array.from({ length: count }, (_, i) => ({ id: `bnd${String(i).padStart(5, '0')}`, name: `Dr. Name${i}` }));
+    for (const [count, searchBoxes] of [[8, 0], [9, 1]]) {
+      await seed({ roster: names(count) });
+      const { page } = await h.person();
+      await passGate(page, h.url);
+      await page.locator('.namebtn').first().waitFor();
+      assert.equal(await page.locator('.namebtn').count(), count);
+      assert.equal(await page.getByLabel('Find your name').count(), searchBoxes, `${count} names`);
+    }
   });
 
   it('remembers the word while the tab stays open, so a reload goes straight to the names', async () => {

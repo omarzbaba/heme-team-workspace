@@ -2,7 +2,7 @@ import { h } from '../lib/dom.js';
 import { hrefFor } from '../lib/router.js';
 import { buildMap } from '../lib/mapModel.js';
 import { saveWithRev } from '../lib/actions.js';
-import { byNumber, caseBadge, stationBadge, section, bullets, crumb, chip, emptyNote } from './shared.js';
+import { byNumber, caseBadge, stationBadge, section, bullets, crumb, chip, emptyNote, srOnly } from './shared.js';
 import { editDialog } from './editDialog.js';
 import { editCellDialog } from './cells.js';
 import { notesSection } from './notes.js';
@@ -12,7 +12,7 @@ export function stationsView(state) {
     h('p', { class: 'lead' }, 'Each station adds one piece to every case. Open a station to see what students do there and what to prepare.'),
     h('div', { class: 'grid' }, [...state.stations].sort(byNumber).map((s) =>
       h('a', { class: 'tile big', href: hrefFor('stations', s.n) }, stationBadge(s.n),
-        h('div', {}, h('strong', {}, s.name), h('p', { class: 'muted' }, s.kind), s.lead ? h('p', { class: 'small' }, s.lead) : null)))));
+        h('div', { class: 'grow' }, h('strong', {}, s.name), h('p', { class: 'muted' }, s.kind), s.lead ? h('p', { class: 'small' }, s.lead) : null)))));
 }
 
 export function stationView(state, id) {
@@ -45,7 +45,7 @@ export function stationView(state, id) {
   }));
 
   return h('div', { class: 'stack-lg' }, crumb(hrefFor('stations'), 'All stations'),
-    h('div', { class: 'detail-head' }, stationBadge(s.n), h('div', {}, h('p', { class: 'eyebrow' }, `Station ${s.n} · ${s.kind}`), h('h1', {}, s.name), s.lead ? h('p', { class: 'muted' }, `Led by: ${s.lead}`) : null),
+    h('div', { class: 'detail-head' }, stationBadge(s.n), h('div', {}, h('h1', {}, srOnly(`Station ${s.n}: `), s.name), s.kind ? h('p', { class: 'muted' }, s.kind) : null, s.lead ? h('p', { class: 'muted' }, `Led by: ${s.lead}`) : null),
       h('button', { type: 'button', class: 'btn primary', onClick: edit }, 'Edit station')),
     section('What students see and do', bullets(s.see)),
     section('What to prepare', bullets(s.prep)),

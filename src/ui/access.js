@@ -9,6 +9,7 @@ import { field, passwordField, roleField, checkField, errorBox, runTask, card, l
 const goto = (step, patch = {}) => updateAccess({ step, ...patch });
 const CODE_HELP = `${CODE_MIN} or more letters or numbers. Two or three words and a number work well, like ${CODE_EXAMPLE}, but make up your own. Capital letters do not matter.`;
 const visible = (roster) => roster.filter((r) => r.hidden !== true);
+const NAME_SEARCH_MIN = 8; // up to this many names, the whole list fits on one screen and a search box is only in the way
 const plannerNames = (roster) => roster.filter((r) => r.planner === true).map((r) => r.name);
 
 /** Go to the list of names, reading it again so a name taken or reset a moment ago shows as it is now. */
@@ -78,7 +79,7 @@ function pickScreen(roster, notice = '') {
   return card(
     h('h1', {}, 'Who are you?'),
     h('p', { class: 'lead' }, 'Pick your name. If this is your first time, you will make an access code next.'),
-    notes.el, search.el, list, empty,
+    notes.el, names.length > NAME_SEARCH_MIN ? search.el : null, list, empty,
     h('button', { type: 'button', class: 'btn ghost', onClick: () => goto('add', { error: '' }) }, 'My name is not on the list'),
     forget,
   );

@@ -67,7 +67,11 @@ export async function runTask(button, errors, task, workingLabel = 'Working…')
   }
 }
 
-export const brand = () => h('header', { class: 'brand' }, h('p', { class: 'eyebrow' }, APP_TITLE), h('p', { class: 'brand-title' }, 'Team workspace'));
+/** The name of the app on one line. The organisation part can be hidden on a narrow header, where the page itself says what this is. */
+export const brandLine = () => h('p', { class: 'brand-line' },
+  h('span', { class: 'brand-org' }, APP_TITLE, h('span', { class: 'brand-dot', 'aria-hidden': 'true' }, ' ·'), ' '), h('strong', {}, 'Team workspace'));
+
+export const brand = () => h('header', { class: 'brand' }, brandLine());
 
 export const card = (...children) => h('main', { class: 'access-card' }, brand(), ...children);
 
