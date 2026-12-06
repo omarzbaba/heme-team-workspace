@@ -78,6 +78,16 @@ Each one shows what it will do first or refuses risky combinations. On a real pr
 7. Publish `dist/` to GitHub Pages. Restrict the API key to the Pages host as an HTTP referrer (`https://<account>.github.io/*`) in the Google Cloud console, then open the live site once and confirm sign-in still works. Open the browser's developer tools once on the live site and check the console for Content Security Policy errors: the policy is tested against the emulators, but only the real host proves it. Consider hosting under a GitHub account or organization that has no other sites: all Pages sites of one account share one browser origin, and with it any saved sign-in.
 8. Pilot with two or three people before opening it to everyone, and on the real project check what the local emulators cannot prove. The page relies on the sign-in service answering `auth/email-already-in-use` when a name's address already has an account. The emulator does and Google's documentation says so for linking, but the real service has its own email enumeration protection. Test one deliberately interrupted sign-up: in the browser's developer tools block `firestore.googleapis.com` just after pressing "Create my access code", close the tab, open the site again, pick the same name and type the same code. It must finish. From another browser it must say that a sign-up was started elsewhere and to ask a planner. Then reset that name from the Team page and sign up again.
 
+### Publishing and updating the live copy
+
+The `gh-pages` branch holds only the built site, never the source, the names or the notes. To publish or update it:
+
+1. `npm run build` writes `dist/`: `index.html`, `app.js`, `app.css`, `config.js`, `nettest/` and an empty `.nojekyll`. Check that nothing else is in it.
+2. The first publish was a forced push of `dist/` from a clean folder. Since December 5 the live `gh-pages` branch also carries two later commits that added the site icon files (an SVG and two PNGs) and their link lines in `index.html`. The icon came from another session and is not in `dist/`, so a forced push of a fresh `dist/` would remove it. To update without losing it: `git clone --branch gh-pages <repository address> live`, copy the files of `dist/` over that folder (the dot-file too), look at `git diff` and put the icon link lines back into `index.html` if the new build replaced them, commit, and push normally (no `--force`). Or first add the icon files and link lines to the source so that `dist/` carries them; then a clean forced push is safe again. Commit under the account's GitHub "noreply" address, not a personal one.
+3. In the repository's Pages settings the source is the `gh-pages` branch, folder `/ (root)`, with HTTPS enforced. After a push, wait for the Pages build to finish, open the live site, check the console, and type the team word.
+
+The plan, cases, stations, map and names live in the database, not in the page, so changing them never needs a new publish. Only a change to the code, the styles or the page settings does. Every push still needs the owner's go. If the site ever moves to another address, add the new address to the API key's referrer list and to the authorized domains (Authentication settings) before the move, and remove the old one afterwards.
+
 ## Privacy rules for this repository
 
 - No real names anywhere. `tests/unit/privacy.test.mjs` checks every tracked file against a gitignored `seed/denylist.txt` and for stray email addresses.
@@ -99,4 +109,4 @@ Each one shows what it will do first or refuses risky combinations. On a real pr
 - The Content Security Policy is a meta tag, so it cannot stop the page being framed. A small script covers that for ordinary browsers.
 - Changes made while offline are queued by the browser and only saved when the connection comes back. The offline bar says so, but a person who closes the tab first loses them.
 - The 60 workshop tasks are not shown in this first version; the cases, stations, map, dates and deadlines are.
-- Nothing here has been tested on a hospital network or against a real Firebase project yet. Do the steps under "Going live" in order and stop at any surprise.
+- It was piloted against the real Firebase project on December 4 (wrong word refused, a sign-up, an interrupted sign-up, promote and demote), but it has not been tested on a hospital network yet. Do the steps under "Going live" in order and stop at any surprise.
