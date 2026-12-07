@@ -202,5 +202,56 @@ dialog.dlg::backdrop { background: rgba(18, 22, 36, .5); }
   .home-grid { grid-template-columns: 1fr 1fr; }
   .mapwrap { display: block; } .mapstack { display: none; }
 }
+/* ---------- activity, the bell and the help guide ---------- */
+.top-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mechip { max-width: calc(100vw - 150px); }
+.bell { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; justify-content: center; padding: 0 8px; background: #fff; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none; }
+.bell:hover { border-color: var(--brand); } .bell.on { border-color: var(--brand); background: var(--brand-soft); }
+.bell svg { width: 22px; height: 22px; } .bell-text { display: none; font-weight: 600; font-size: .9rem; }
+.bell-count { position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: var(--eosin); color: #fff; font-size: .75rem; font-weight: 700; line-height: 1; }
+.avatar.small { width: 30px; height: 30px; font-size: .85rem; }
+.activity { list-style: none; padding: 0; display: flex; flex-direction: column; }
+.activity-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); } .activity-item:first-child { border-top: 0; }
+.activity-item.fresh { background: var(--brand-soft); margin: 0 -10px; padding: 12px 10px; border-radius: 10px; border-top-color: transparent; }
+.activity-text { margin-top: 4px; padding: 8px 10px; background: #f7f8fb; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.activity-item.fresh .activity-text { background: #fff; }
+.activity.compact .activity-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.helpfab { position: fixed; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 9; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 6px; font: inherit; font-weight: 700; color: #fff; background: var(--brand); border: 2px solid #fff; border-radius: 999px; box-shadow: 0 4px 16px rgba(20, 24, 40, .28); cursor: pointer; }
+.helpfab:hover { background: var(--brand-strong); }
+.helpmark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--brand); font-size: 1.15rem; }
+.helpfab.fresh::after { content: ''; position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--eosin); border: 2px solid #fff; }
+.guide { display: flex; flex-direction: column; gap: 8px; } .guide h3 { margin-top: 8px; } .guide-steps { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; } .guide .row { margin-top: 12px; }
+dialog.dlg.side { margin: 0; inset: auto 0 0 0; width: 100%; max-width: none; max-height: 82dvh; border-radius: 16px 16px 0 0; }
+@media (max-width: 719px) { .shell:has(input:focus, textarea:focus, select:focus) .helpfab { display: none; } }
+@media (min-width: 720px) {
+  .bell-text { display: inline; } .bell { padding: 0 14px; } .mechip { max-width: 40vw; }
+  .helpfab { bottom: 20px; right: 20px; }
+  dialog.dlg.side { inset: 0 0 0 auto; width: min(420px, 100vw); height: 100dvh; max-height: 100dvh; border-radius: 16px 0 0 16px; }
+}
+
+/* ---------- the walkthrough, plan sub-navigation, deadlines panel, private notes ---------- */
+.subnav { display: flex; flex-wrap: wrap; gap: 8px; }
+.subnav a, .subnav-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font: inherit; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; cursor: pointer; }
+.subnav a:hover, .subnav-btn:hover { border-color: var(--brand); }
+.subnav a.on { color: var(--brand-strong); background: var(--brand-soft); border-color: var(--brand); }
+.banner.reminder { background: var(--warn-soft); border-color: #ecd596; color: #5c3d00; }
+.reminder-line { font-weight: 700; color: var(--warn); }
+.scene { overflow: hidden; } .scene-head { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; justify-content: space-between; }
+.scene-media { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; border-radius: 12px; background: #fbf3e6; aspect-ratio: 4 / 3; }
+.scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.scene-card { display: flex; flex-direction: column; gap: 8px; }
+.jump { display: flex; flex-wrap: wrap; gap: 6px; }
+.jump a { display: inline-block; padding: 6px 12px; font-size: .9rem; font-weight: 600; color: var(--brand-strong); background: var(--brand-soft); border-radius: 999px; text-decoration: none; }
+.jump a:hover { background: #e3defa; }
+.block.private { background: #fffdf5; border-style: dashed; }
+.help.bad { color: var(--bad); font-weight: 600; }
+dialog.dlg.side.left { margin: 0; }
+@media (min-width: 720px) { dialog.dlg.side.left { inset: 0 auto 0 0; border-radius: 0 16px 16px 0; } }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-@media print { .tabs, .mechip, .foot, .btn { display: none !important; } body { background: #fff; } .block { border: 0; padding: 0; } }
+@media print { .tabs, .mechip, .bell, .helpfab, .foot, .btn { display: none !important; } body { background: #fff; } .block { border: 0; padding: 0; } }
+
+/* Layers under a case or station, and the invitation to faculty */
+.banner.invite { background: var(--brand-soft); }
+.layer-input { margin-top: 10px; border-top: 1px dashed var(--line, #d8d8e4); padding-top: 8px; }
+.layer-input > summary { cursor: pointer; font-weight: 600; color: var(--brand, #4b3fb0); min-height: 44px; display: flex; align-items: center; }
