@@ -255,3 +255,22 @@ dialog.dlg.side.left { margin: 0; }
 .banner.invite { background: var(--brand-soft); }
 .layer-input { margin-top: 10px; border-top: 1px dashed var(--line, #d8d8e4); padding-top: 8px; }
 .layer-input > summary { cursor: pointer; font-weight: 600; color: var(--brand, #4b3fb0); min-height: 44px; display: flex; align-items: center; }
+
+/* Status, owner and the materials checklist */
+.statusblock { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip.ok { background: #e3f4e8; color: #17572e; }
+.chip.warn { background: var(--warn-soft); color: #5c3d00; }
+.checklist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 0; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin-top: 1px; flex: none; }
+.error { color: #8a1c1c; }
+
+/* Printable summary */
+.sumlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.sumrow { break-inside: avoid; padding-bottom: 10px; border-bottom: 1px solid var(--line, #e3e3ec); }
+@media print { .summary .btn, .summary .subnav, .bell, .helpfab { display: none !important; } .summary { gap: 10px; font-size: 11pt; } }
+
+/* Edit history */
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.history-item { border-left: 3px solid var(--brand-soft, #e4e0f6); padding-left: 12px; }
+.history-detail { white-space: pre-line; color: var(--muted, #555); margin: 2px 0 0; }
